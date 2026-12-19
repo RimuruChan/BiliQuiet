@@ -82,8 +82,9 @@ jobs:
           set -euo pipefail
           echo "$EXPECTED  app-release-unsigned.apk" | sha256sum --check
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"
-          echo "$ANDROID_HOME/build-tools/37.0.0" >> "$GITHUB_PATH"
-          zipalign -c 4 app-release-unsigned.apk
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/zipalign" -c 4 app-release-unsigned.apk
+          echo "$tools" >> "$GITHUB_PATH"
       # The signing runner never checks out the repository or runs Gradle.
       - name: Sign
         env:
