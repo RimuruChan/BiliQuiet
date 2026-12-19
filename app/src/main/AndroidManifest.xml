@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><package android:name="tv.danmaku.bili"/></queries>
+    <application android:name=".QuietApp" android:label="@string/name" android:icon="@mipmap/icon"
+        android:theme="@style/Quiet" android:description="@string/description"
+        android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
+        <activity android:name=".SettingsActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS"/>
+            </intent-filter>
+        </activity>
+        <!-- The statistics IPC accepts reports only from the scoped package. -->
+        <provider android:name=".CounterProvider" android:authorities="dev.biliquiet.module.counts"
+                  android:exported="true"/>
+    </application>
+</manifest>

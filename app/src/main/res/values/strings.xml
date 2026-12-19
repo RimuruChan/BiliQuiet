@@ -1,0 +1,13 @@
+<resources>
+    <string name="name">留白</string>
+    <string name="description">哔哩哔哩国区版广告过滤与竖屏视频普通播放。打开「留白」调整规则、查看统计。</string>
+    <style name="Quiet" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#F2F5F4</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">#027258</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
