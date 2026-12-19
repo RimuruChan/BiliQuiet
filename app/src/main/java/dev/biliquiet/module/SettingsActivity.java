@@ -161,6 +161,7 @@ public final class SettingsActivity extends Activity
     private void rule(LinearLayout box, int i) {
         String caption = i == STORY ? "保留原始画幅，可查看简介和评论" : null;
         if (i == MENTIONS) caption = "隐藏游戏卡片和商业推广";
+        if (i == TRAFFIC) caption = "隐藏「立即免流」等推广，保留流量提醒";
         LinearLayout row = line(box, NAMES[i], caption);
         if (i != STORY) {
             TextView n = ui.text("", 14, ui.sub, false);
@@ -261,7 +262,7 @@ public final class SettingsActivity extends Activity
         for (int i = 0; i < ADS; i++) rule(list, i);
         body.addView(list);
         note("数字按过滤掉的广告计数。修改后刷新列表或重新打开视频即可。");
-        TextView version = note("留白  ·  1.1.0");
+        TextView version = note("留白  ·  " + BuildConfig.VERSION_NAME);
         version.setGravity(Gravity.CENTER);
     }
 

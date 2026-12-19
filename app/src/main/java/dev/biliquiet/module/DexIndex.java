@@ -57,7 +57,22 @@ final class DexIndex {
         return t;
     }
 
+    private void findGuide(Dex d, Targets.Slot slot) {
+        String prefix = "L" + Targets.guidePrefix(slot).replace('.', '/');
+        int lambda = d.typeId("Lkotlin/coroutines/jvm/internal/SuspendLambda;");
+        if (lambda < 0) return;
+        for (int id = d.lower(prefix); id < d.typeCount && d.isPrefix(id, prefix); id++) {
+            int def = d.definition(id);
+            if (def == 0 || d.i32(def + 8) != lambda || (d.i32(def + 4) & 0x600) != 0) continue;
+            String name = d.javaName(id);
+            if (Targets.isGuide(slot, name) && d.code(def, "invokeSuspend") != 0)
+                found.add(slot, name);
+        }
+    }
+
     private void visit(Dex d) {
+        findGuide(d, FREE_DATA);
+        findGuide(d, FREE_DATA_V2);
         int upper =
                 d.typeId(
                         "Lcom/bilibili/gripper/api/ad/biz/videodetail/underplayer/IAdUnderPlayer;");

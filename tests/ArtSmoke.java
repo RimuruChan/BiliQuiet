@@ -260,6 +260,48 @@ public final class ArtSmoke {
         check(read(stock, "getData") == data && count(PAUSE) == 1, "non-ad stock");
     }
 
+    static void traffic() throws Throwable {
+        Object unit = type("kotlin.Unit").getField("INSTANCE").get(null);
+        Field mask = Reporter.class.getDeclaredField("mask");
+        mask.setAccessible(true);
+        for (String player : new String[] {"theseus", "theseus2"}) {
+            String prefix = "com.bilibili.ship." + player + ".united.player.mediaplay.network."
+                    + "NetworkShowToastService$";
+            String guide = prefix + "showFreeDataGuideToast$" + (player.equals("theseus") ? 4 : 2);
+            Executable display = lookup(guide, "invokeSuspend");
+            for (Executable method : registry.keySet()) {
+                String owner = method.getDeclaringClass().getName();
+                if (owner.startsWith(prefix))
+                    check(method == display, "leave cellular notices and eligibility checks alone");
+            }
+            Constructor<?> ctor = type(guide).getDeclaredConstructors()[0];
+            ctor.setAccessible(true);
+            Object job = ctor.newInstance(new Object[ctor.getParameterCount()]);
+            long start = count(TRAFFIC);
+            Call blocked = new Call(display, job, unit);
+            check(blocked.apply() == unit && blocked.calls == 0, "skip free data promotion");
+            check(blocked.apply() == unit && count(TRAFFIC) == start + 1, "one count per job");
+            try {
+                mask.setInt(state, ALL ^ (1 << TRAFFIC));
+                Call off = new Call(display, job, unit);
+                off.fake = true;
+                off.apply();
+                check(off.calls == 1, "disabled filter");
+            } finally {
+                mask.setInt(state, ALL);
+            }
+            Call failure = new Call(display, job, new Object());
+            failure.fake = true;
+            failure.apply();
+            check(failure.calls == 1, "do not swallow coroutine failures");
+            put(job, "label", 1);
+            Call resume = new Call(display, job, unit);
+            resume.fake = true;
+            resume.apply();
+            check(resume.calls == 1 && count(TRAFFIC) == start + 1, "let existing guide finish");
+        }
+    }
+
     static void display() throws Throwable {
         Class<?> sources = type("tv.danmaku.bili.splash.ad.model.SplashSource");
         Call splash =
@@ -398,7 +440,7 @@ public final class ArtSmoke {
         hooks.install(app, resolved, false);
         int first = registry.size();
         hooks.install(app, resolved, false);
-        check(first == 65 && registry.size() == first, "idempotent registration");
+        check(first == 67 && registry.size() == first, "idempotent registration");
         System.out.println(
                 "Installed "
                         + registry.size()
@@ -469,6 +511,7 @@ public final class ArtSmoke {
                                 DYNAMIC));
         test("route", ArtSmoke::routes);
         test("pause", ArtSmoke::pause);
+        test("free data guide", ArtSmoke::traffic);
         test("splash + banner", ArtSmoke::display);
         test("game mentions", ArtSmoke::gameMentions);
         System.out.println("checks=" + passed + " errors=" + errors);

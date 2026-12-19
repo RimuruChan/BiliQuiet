@@ -11,12 +11,13 @@ android {
     namespace = "dev.biliquiet.module"
     compileSdk = 37
     buildToolsVersion = "37.0.0"
+    buildFeatures { buildConfig = true }
     defaultConfig {
         applicationId = "dev.biliquiet.module"
         minSdk = 28
         targetSdk = 36
-        versionCode = 110
-        versionName = "1.1.0"
+        versionCode = 120
+        versionName = "1.2.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

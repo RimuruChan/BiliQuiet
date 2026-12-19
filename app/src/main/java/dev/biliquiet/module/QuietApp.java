@@ -26,10 +26,13 @@ public final class QuietApp extends Application implements XposedServiceHelper.O
         super.onCreate();
         local = getSharedPreferences("local", MODE_PRIVATE);
         if (!local.contains(Rules.MASK)) {
+            boolean previous = local.contains(Rules.PREVIOUS_MASK);
+            int oldAds = previous ? 9 : 8;
+            int oldMask = local.getInt(previous ? Rules.PREVIOUS_MASK : Rules.LEGACY_MASK, 511);
             local.edit()
-                    .putInt(Rules.MASK, Rules.migrate(local.getInt(Rules.LEGACY_MASK, 511)))
-                    .putInt("installed", Rules.legacyFlags(local.getInt("installed", 0)))
-                    .putInt("partial", Rules.legacyFlags(local.getInt("partial", 0)))
+                    .putInt(Rules.MASK, Rules.migrate(oldMask, oldAds))
+                    .putInt("installed", Rules.legacyFlags(local.getInt("installed", 0), oldAds))
+                    .putInt("partial", Rules.legacyFlags(local.getInt("partial", 0), oldAds))
                     .apply();
         }
         XposedServiceHelper.registerListener(this);

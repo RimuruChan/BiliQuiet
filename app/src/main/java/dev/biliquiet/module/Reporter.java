@@ -62,7 +62,10 @@ final class Reporter implements SharedPreferences.OnSharedPreferenceChangeListen
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
-        mask = sp.getInt(Rules.MASK, Rules.migrate(sp.getInt(Rules.LEGACY_MASK, 511)));
+        if (sp.contains(Rules.MASK)) mask = sp.getInt(Rules.MASK, Rules.ALL);
+        else if (sp.contains(Rules.PREVIOUS_MASK))
+            mask = Rules.migrate(sp.getInt(Rules.PREVIOUS_MASK, 1023), 9);
+        else mask = Rules.migrate(sp.getInt(Rules.LEGACY_MASK, 511), 8);
     }
 
     synchronized void attach(Application app) {

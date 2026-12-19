@@ -7,7 +7,8 @@ import java.util.function.Predicate;
 /** No Android dependencies. These keys are also the stable order of counters in IPC v1. */
 final class Rules {
     static final String HOST = "tv.danmaku.bili", AUTHORITY = "dev.biliquiet.module.counts";
-    static final String GROUP = "settings", MASK = "enabled.v2", LEGACY_MASK = "enabled";
+    static final String GROUP = "settings", MASK = "enabled.v3";
+    static final String PREVIOUS_MASK = "enabled.v2", LEGACY_MASK = "enabled";
     static final String RESCAN = "rescan";
     static final int SCANNING = 1, CACHED = 2, SCANNED = 3, NO_CACHE = 4, SCAN_FAILED = 5;
     static final int SPLASH = 0,
@@ -19,8 +20,9 @@ final class Rules {
             DYNAMIC = 6,
             PANEL = 7,
             MENTIONS = 8,
-            STORY = 9,
-            ADS = 9,
+            TRAFFIC = 9,
+            ADS = 10,
+            STORY = ADS,
             ALL = (1 << (ADS + 1)) - 1;
     static final String[] NAMES = {
         "启动开屏",
@@ -32,16 +34,19 @@ final class Rules {
         "动态推广",
         "详情页半屏推广",
         "视频提及推广",
+        "播放器免流推广",
         "竖视频用普通详情页播放"
     };
 
-    // 1.0 stored the Story preference at bit 8. Counter indices 0..7 stay unchanged.
-    static int legacyFlags(int value) {
-        return (value & 255) | ((value & 256) << 1);
+    // Story follows the ad bits (8 in 1.0, 9 in 1.1). Existing counter indices stay fixed.
+    static int legacyFlags(int value, int oldAds) {
+        int story = enabled(value, oldAds) ? 1 << STORY : 0;
+        return (value & ((1 << oldAds) - 1)) | story;
     }
 
-    static int migrate(int value) {
-        return legacyFlags(value) | (1 << MENTIONS);
+    static int migrate(int value, int oldAds) {
+        int newRules = (1 << ADS) - (1 << oldAds);
+        return legacyFlags(value, oldAds) | newRules;
     }
 
     static boolean enabled(int mask, int rule) {

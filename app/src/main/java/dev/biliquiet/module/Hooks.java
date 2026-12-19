@@ -208,6 +208,8 @@ final class Hooks {
                 });
         tryRule(PAUSE, "pause result", this::pauseResult);
         tryRule(PAUSE, "pause end-page", this::pauseDecoded);
+        tryRule(TRAFFIC, "free data guide", () -> freeDataGuide(Slot.FREE_DATA));
+        tryRule(TRAFFIC, "free data guide v2", () -> freeDataGuide(Slot.FREE_DATA_V2));
         tryRule(FEED, "home", this::home);
         each(FEED, Slot.FEED, owner -> classic(false, owner));
         each(FEED, Slot.HOT, owner -> classic(true, owner));
@@ -245,6 +247,33 @@ final class Hooks {
         }
         tryRule(MENTIONS, "video mention section", this::mentionSection);
         story();
+    }
+
+    private void freeDataGuide(Slot slot) throws Throwable {
+        String owner = targets.one(slot);
+        if (!Targets.isGuide(slot, owner)) throw new ClassNotFoundException(owner);
+        Class<?> type = cls(owner);
+        Field label = type.getDeclaredField("label");
+        Field toast = type.getDeclaredField("$toast");
+        Method show = fn(owner, "invokeSuspend", "java.lang.Object", "java.lang.Object");
+        if (type.getSuperclass() != cls("kotlin.coroutines.jvm.internal.SuspendLambda")
+                || label.getType() != int.class
+                || toast.getType().isPrimitive()
+                || Modifier.isStatic(label.getModifiers())
+                || Modifier.isStatic(toast.getModifiers())
+                || Modifier.isStatic(show.getModifiers())) throw new NoSuchMethodException(owner);
+        label.setAccessible(true);
+        Object unit = cls("kotlin.Unit").getField("INSTANCE").get(null);
+        bridge.hook(
+                show,
+                chain -> {
+                    Object job = chain.getThisObject();
+                    // Only skip a new display. Let an already visible toast finish or cancel.
+                    if (!report.enabled(TRAFFIC) || chain.getArg(0) != unit || label.getInt(job) != 0)
+                        return chain.proceed();
+                    report.hit(TRAFFIC, job);
+                    return unit;
+                });
     }
 
     private void pauseResult() throws Throwable {

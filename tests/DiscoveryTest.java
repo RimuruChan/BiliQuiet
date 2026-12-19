@@ -32,9 +32,16 @@ public final class DiscoveryTest {
             expect(t, SEARCH_ITEM, tag + "Item");
             expect(t, SEARCH_CM, tag + "Item$Promotion");
             expect(t, SEARCH_AD, tag + "Data");
+            String suffix = tag.equals("Blue") ? "6" : "15";
+            for (Targets.Slot slot : new Targets.Slot[] {FREE_DATA, FREE_DATA_V2}) {
+                if (!t.one(slot).equals(Targets.guidePrefix(slot) + suffix))
+                    throw new AssertionError("wrong promotion lambda");
+                checks++;
+            }
         }
         Targets both = DexIndex.scan(Arrays.asList(blue, green));
         if (both.all(UPPER).size() != 2) throw new AssertionError("split candidates");
+        if (both.all(FREE_DATA).size() != 2) throw new AssertionError("ambiguous guides");
         try {
             both.one(UPPER);
             throw new AssertionError("ambiguous match");

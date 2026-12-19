@@ -20,6 +20,9 @@ local.properties
 keystore.properties
 signing.properties
 key-pass
+signing/
+*-release-recovery.zip
+*.p12.base64
 .kotlin/
 .externalNativeBuild/
 .cxx/

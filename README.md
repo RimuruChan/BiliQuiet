@@ -13,12 +13,15 @@
 - 过滤开屏、暂停、首页、热门、搜索和动态里的广告。
 - 隐藏播放器下方的横幅、详情页半屏推广和相关推荐里的广告卡。
 - 隐藏「视频提及」里的游戏卡和商业推广。游戏卡可能没有广告标记，不想隐藏的话可以单独关闭。
+- 隐藏切换到移动网络时播放器左下角的「立即免流」推广，保留普通流量提醒和播放确认。
 - 用普通详情页打开竖视频，保留原始画幅、分 P 和播放进度参数。
 - 查看各类广告的拦截次数。外观支持跟随系统、浅色、深色、纯黑背景和自选主题色。Android 12 以上还可以使用系统配色。
 
 ## 使用
 
 需要 Android 9 或更高版本，以及支持现代 libxposed API 101 或以上的框架。目前只适配国区客户端 `tv.danmaku.bili`，开发和测试使用的是 9.24.0。
+
+**从 1.0.0 或 1.1.0 升级**　1.2.0 更换了签名。请先记下开关和配色，卸载旧版留白，再安装新版并重新启用。卸载会清除留白的设置和统计。哔哩哔哩无需卸载。
 
 1. 安装模块，在 LSPosed 里启用「留白」，作用域只勾选「哔哩哔哩」。
 2. 打开留白，确认框架已连接。
@@ -49,7 +52,13 @@
 ./gradlew :app:assembleDebug
 ```
 
-生成的安装包位于 `app/build/outputs/apk/debug/app-debug.apk`。构建未签名的发布包可用 `./gradlew :app:assembleRelease`。自行签名时请保管好密钥，后续覆盖安装要用同一把密钥。
+生成的安装包位于 `app/build/outputs/apk/debug/app-debug.apk`。
+
+## 发布
+
+正式版由 [GitHub Actions](https://github.com/RimuruChan/BiliQuiet/actions/workflows/release.yml) 构建、签名并校验证书。维护者更新 `app/build.gradle.kts` 中的版本号和版本代码后，添加对应的 `release-notes/版本号.md`，在 `main` 分支运行 Release。默认只生成签名构建，勾选「发布到 GitHub Releases」才会创建新标签并上传 APK 和校验文件。已有标签不会覆盖。
+
+从 1.2.0 起，发布证书的 SHA-256 为 `bd4e7c09697f2faa5a12d30d09dffc6923fe817abb4c6d8561c669262e7ba13f`。可用 Android SDK 的 `apksigner verify --print-certs` 核对。
 
 [适配原理与测试](ADAPTATION.md) · [第三方组件](THIRD-PARTY.md) · [MIT License](LICENSE)
 

@@ -13,6 +13,33 @@ for tag in Blue Green; do
   root="$out/$tag"
   mkdir -p "$root/src" "$root/classes"
   cd "$root/src"
+  cat > SuspendLambda.java <<'JAVA'
+package kotlin.coroutines.jvm.internal;
+public abstract class SuspendLambda { public abstract Object invokeSuspend(Object value); }
+JAVA
+  if [[ "$tag" == Blue ]]; then suffix=6; else suffix=15; fi
+  for player in theseus theseus2; do
+    cat > "$player.java" <<'JAVA'
+package com.bilibili.ship.PLAYER.united.player.mediaplay.network;
+import kotlin.coroutines.jvm.internal.SuspendLambda;
+class NetworkShowToastService$showFreeDataGuideToast$NUMBER extends SuspendLambda {
+    public Object invokeSuspend(Object value) { return value; }
+}
+class NetworkShowToastService$showFreeDataGuideToast$NUMBER$1 extends SuspendLambda {
+    public Object invokeSuspend(Object value) { return value; }
+}
+class NetworkShowToastService$showFreeDataGuideToast$3 {
+    public Object invokeSuspend(Object value) { return value; }
+}
+class NetworkShowToastService$showCellularToast$1 extends SuspendLambda {
+    public Object invokeSuspend(Object value) { return value; }
+}
+class NetworkShowToastService$showFreeDataToast$1 extends SuspendLambda {
+    public Object invokeSuspend(Object value) { return value; }
+}
+JAVA
+    sed -i "s/PLAYER/$player/g; s/NUMBER/$suffix/g" "$player.java"
+  done
   cat > IAdUnderPlayer.java <<'JAVA'
 package com.bilibili.gripper.api.ad.biz.videodetail.underplayer;
 public interface IAdUnderPlayer {}

@@ -17,11 +17,13 @@ final class Targets {
         HOT,
         SEARCH_ITEM,
         SEARCH_CM,
-        SEARCH_AD
+        SEARCH_AD,
+        FREE_DATA,
+        FREE_DATA_V2
     }
 
     private final EnumMap<Slot, Set<String>> names = new EnumMap<>(Slot.class);
-    private static final int SCHEMA = 1;
+    private static final int SCHEMA = 2;
     private static final int MAX_PER_SLOT = 12;
     private static final String CACHE_NAME = "biliquiet-targets.bin";
 
@@ -64,6 +66,18 @@ final class Targets {
         }
     }
 
+    static String guidePrefix(Slot slot) {
+        String player = slot == Slot.FREE_DATA ? "theseus" : "theseus2";
+        return "com.bilibili.ship." + player + ".united.player.mediaplay.network."
+                + "NetworkShowToastService$showFreeDataGuideToast$";
+    }
+
+    static boolean isGuide(Slot slot, String name) {
+        // Only the outer display lambda. Ignore its nested click handlers and child jobs.
+        String prefix = guidePrefix(slot);
+        return name.startsWith(prefix) && name.substring(prefix.length()).matches("[0-9]+");
+    }
+
     static Targets baseline() {
         Targets t = new Targets();
         t.add(Slot.UPPER, "alw0$e");
@@ -82,6 +96,8 @@ final class Targets {
         t.add(Slot.SEARCH_ITEM, search + "i0");
         t.add(Slot.SEARCH_CM, search + "i0$r");
         t.add(Slot.SEARCH_AD, search + "u1");
+        t.add(Slot.FREE_DATA, guidePrefix(Slot.FREE_DATA) + "4");
+        t.add(Slot.FREE_DATA_V2, guidePrefix(Slot.FREE_DATA_V2) + "2");
         return t;
     }
 

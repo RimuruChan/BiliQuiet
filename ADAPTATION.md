@@ -14,6 +14,7 @@
 | --- | --- |
 | 开屏 | 冷启动选择器和热启动管理器中返回 SplashOrder 的特定静态签名 |
 | 暂停 | IAdPausedPageRequestResult 的实现和接收 AdPausedPageData 的构造器，另查找 byte[] 解码函数 |
+| 播放器免流推广 | 分别定位 theseus 和 theseus2 的 `showFreeDataGuideToast` 展示协程，按 DEX 类名前缀和协程签名识别变化的数字后缀 |
 | 横幅与半屏 | IAdUnderPlayer 的具体实现，按参数和返回类型区分三个横幅入口和半屏面板 |
 | 首页与热门 | Pegasus 业务类型、广告字段、回调第一条类型转换指令和热门分页响应 |
 | 相关推荐、动态 | Java 和 Kotlin 消息中的广告类型与商业字段 |
@@ -45,3 +46,5 @@ bash tools/test-art.sh emulator-5554 /absolute/path/to/client.apk
 3. ART 测试在独立模拟器上把指定版本的 APK 加入测试进程类路径。脚本使用 adb、curl、unzip 和 sha256sum，结束时清理临时文件。测试使用客户端实际类和构造的消息，模拟 libxposed 回调。它不安装客户端或框架。
 
 发布前还应在装有 LSPosed 的手机上核对冷启动、热启动、暂停和恢复、列表翻页、视频提及、竖视频跳转及返回键。确认开关关闭后原有功能可用，重启后能读到缓存。
+
+验证免流推广时，播放普通视频后从 Wi-Fi 切到移动网络，检查流量提醒和播放确认仍可用。只有客户端准备展示免流推广时才计数。推广受运营商、账号和展示频率影响，单次切网未出现推广不能证明拦截成功。

@@ -96,10 +96,18 @@ public final class LocalTest {
         ok(pool.awaitTermination(10, TimeUnit.SECONDS) && total.get() == 1, "concurrent dedup");
         for (int i = 0; i <= Rules.ADS; i++)
             ok(Rules.enabled(Rules.ALL, i) && !Rules.enabled(Rules.ALL ^ (1 << i), i), "flag " + i);
-        ok(Rules.migrate(511) == Rules.ALL, "all old preferences");
-        ok(!Rules.enabled(Rules.migrate(255), Rules.STORY), "preserve disabled story");
-        ok(Rules.enabled(Rules.migrate(0), Rules.MENTIONS), "new rule enabled");
-        ok((Rules.migrate(0x56) & 255) == 0x56, "preserve other flags");
+        ok(Rules.NAMES.length == Rules.ADS + 1, "rule labels");
+        for (int ads : new int[] {8, 9}) {
+            for (int old = 0; old < 1 << (ads + 1); old++) {
+                int migrated = Rules.migrate(old, ads);
+                int originalAds = (1 << ads) - 1;
+                ok((migrated & originalAds) == (old & originalAds), "keep existing ad bits");
+                ok(Rules.enabled(migrated, Rules.STORY) == Rules.enabled(old, ads), "keep story");
+                ok(Rules.enabled(migrated, Rules.TRAFFIC), "enable data promo filter");
+                ok(!Rules.enabled(Rules.legacyFlags(old, ads), Rules.TRAFFIC), "no stale match");
+                if (ads == 8) ok(Rules.enabled(migrated, Rules.MENTIONS), "enable mentions");
+            }
+        }
         cache();
         System.out.println("Local checks passed: " + checks);
     }
