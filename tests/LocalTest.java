@@ -109,7 +109,75 @@ public final class LocalTest {
             }
         }
         cache();
+        updates();
         System.out.println("Local checks passed: " + checks);
+    }
+
+    static void updates() throws Exception {
+        ok(UpdateRelease.newer("1.10.0", "1.9.9"), "numeric versions");
+        ok(UpdateRelease.newer("2.0.0", "1.99.99"), "major bump");
+        for (String bad :
+                new String[] {
+                    "1.2.0",
+                    "1.1.9",
+                    "1.3.0-beta",
+                    "9.1",
+                    "v2.0.0",
+                    "9.01.0",
+                    "../2.0.0",
+                    "2.0.0?x",
+                    "9876543210.0.1",
+                    null
+                }) ok(!UpdateRelease.newer(bad, "1.2.0"), "ignore " + bad);
+        long day = 86_400_000L;
+        ok(UpdateRelease.due(2 * day, 0, 0), "first automatic check");
+        ok(!UpdateRelease.due(2 * day, day + 1, day), "daily check");
+        ok(!UpdateRelease.due(2 * day, 0, 2 * day - 1), "retry delay");
+        ok(UpdateRelease.due(2 * day, day, day), "next check");
+        ok(UpdateRelease.due(day, 2 * day, 2 * day), "clock moved back");
+        ok(
+                UpdateRelease.assetRedirect(
+                        java.net.URI.create(
+                                "https://release-assets.githubusercontent.com/abc?token=xyz")),
+                "release assets");
+        for (String bad :
+                new String[] {
+                    "http://objects.githubusercontent.com/a",
+                    "https://objects.githubusercontent.com.bad.example/a",
+                    "https://evil.example@objects.githubusercontent.com/a",
+                    "https://objects.githubusercontent.com:444/a",
+                    "file:///data/local/tmp/a"
+                }) ok(!UpdateRelease.assetRedirect(java.net.URI.create(bad)), "redirect " + bad);
+        String sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        UpdateRelease release = new UpdateRelease("1.2.1", sha, 3, "");
+        ok(
+                release.url()
+                        .equals(
+                                "https://github.com/RimuruChan/BiliQuiet/releases/download/v1.2.1/BiliQuiet-1.2.1.apk"),
+                "release URL");
+        AtomicInteger progress = new AtomicInteger();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        release.copy(new ByteArrayInputStream(new byte[] {97, 98, 99}), out, progress::set);
+        ok("abc".equals(out.toString("UTF-8")) && progress.get() == 100, "verified copy");
+        for (String bad : new String[] {"ab", "abcd", "aba"}) {
+            try {
+                release.copy(
+                        new ByteArrayInputStream(bad.getBytes("UTF-8")),
+                        new ByteArrayOutputStream(),
+                        null);
+                ok(false, "invalid copy");
+            } catch (IOException | SecurityException expected) {
+                ok(true, "reject corrupt data");
+            }
+        }
+        for (long size : new long[] {0, -1, UpdateRelease.MAX_APK + 1}) {
+            try {
+                new UpdateRelease("1.2.1", sha, size, "");
+                ok(false, "invalid size");
+            } catch (IllegalArgumentException expected) {
+                ok(true, "reject invalid size");
+            }
+        }
     }
 
     static void cache() throws Exception {

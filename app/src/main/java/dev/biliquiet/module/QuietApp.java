@@ -20,6 +20,12 @@ public final class QuietApp extends Application implements XposedServiceHelper.O
     String state = "等待框架连接";
     Runnable listener;
     SharedPreferences local;
+    private AppUpdates updates;
+
+    AppUpdates updates() {
+        if (updates == null) updates = new AppUpdates(this);
+        return updates;
+    }
 
     @Override
     public void onCreate() {

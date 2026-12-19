@@ -137,6 +137,7 @@ final class Appearance {
         TICK,
         OPEN,
         CLEAR,
+        UPDATE,
         RELOAD,
         SUN,
         MOON,
@@ -207,6 +208,17 @@ final class Appearance {
                         p.lineTo(-1.6f, 3);
                         p.moveTo(1.6f, -1);
                         p.lineTo(1.6f, 3);
+                        break;
+                    case UPDATE:
+                        p.moveTo(0, -9);
+                        p.lineTo(0, 3);
+                        p.moveTo(-5, -2);
+                        p.lineTo(0, 3);
+                        p.lineTo(5, -2);
+                        p.moveTo(-8, 4);
+                        p.lineTo(-8, 8);
+                        p.lineTo(8, 8);
+                        p.lineTo(8, 4);
                         break;
                     case RELOAD:
                         p.addArc(-7, -7, 7, 7, -43, 308);

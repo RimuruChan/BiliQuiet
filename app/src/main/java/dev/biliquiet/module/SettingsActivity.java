@@ -11,8 +11,11 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.text.format.Formatter;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -25,7 +28,8 @@ import java.util.Locale;
 
 public final class SettingsActivity extends Activity
         implements SharedPreferences.OnSharedPreferenceChangeListener {
-    private static final int HOME = 0, THEME = 1, DETAILS = 2;
+    private static final int HOME = 0, THEME = 1, DETAILS = 2, UPDATES = 3;
+    private static final int INSTALL_PERMISSION = 41;
     private static final String PAGE = "page";
     private static final String[] MODES = {"跟随系统", "浅色", "深色"};
     private static final Symbol[] MODE_ICONS = {AUTO, SUN, MOON};
@@ -39,6 +43,8 @@ public final class SettingsActivity extends Activity
     private LinearLayout body;
     private ScrollView scroll;
     private TextView total, last, connection, summary, all, scan, build;
+    private TextView updateNotice, updateTitle, updateStatus, updateButton, recheck, notes;
+    private ProgressBar downloadProgress;
     private boolean updating;
 
     @Override
@@ -47,7 +53,7 @@ public final class SettingsActivity extends Activity
         app = (QuietApp) getApplication();
         prefs = app.local;
         page = getIntent().getIntExtra(PAGE, HOME);
-        if (page != THEME && page != DETAILS) page = HOME;
+        if (page != THEME && page != DETAILS && page != UPDATES) page = HOME;
         render(0);
     }
 
@@ -85,6 +91,7 @@ public final class SettingsActivity extends Activity
         scroll.addView(body, lp);
         if (page == HOME) home();
         else if (page == DETAILS) details();
+        else if (page == UPDATES) updates();
         else appearance();
         setContentView(scroll);
         scroll.requestApplyInsets();
@@ -185,6 +192,7 @@ public final class SettingsActivity extends Activity
 
     private void home() {
         LinearLayout top = bar("留白");
+        top.addView(action(UPDATE, "版本更新", v -> navigate(UPDATES)), ui.dp(44), ui.dp(48));
         top.addView(action(PALETTE, "外观", v -> navigate(THEME)), ui.dp(48), ui.dp(48));
         LinearLayout open = ui.row();
         open.setBackground(ui.round(ui.card, 24));
@@ -197,6 +205,15 @@ public final class SettingsActivity extends Activity
         open.addView(arrow, arrowSize);
         ui.click(open, 24, v -> openHost());
         top.addView(open);
+
+        updateNotice = ui.text("", 14, ui.accent, true);
+        updateNotice.setBackground(ui.round(ui.tint, 16));
+        ui.pad(updateNotice, 17, 14, 17, 14);
+        ui.click(updateNotice, 16, v -> navigate(UPDATES));
+        LinearLayout.LayoutParams noticeSize = new LinearLayout.LayoutParams(-1, -2);
+        noticeSize.bottomMargin = ui.dp(12);
+        body.addView(updateNotice, noticeSize);
+        refreshUpdates();
 
         LinearLayout overview = ui.box();
         FrameLayout header = new FrameLayout(this);
@@ -262,8 +279,143 @@ public final class SettingsActivity extends Activity
         for (int i = 0; i < ADS; i++) rule(list, i);
         body.addView(list);
         note("数字按过滤掉的广告计数。修改后刷新列表或重新打开视频即可。");
-        TextView version = note("留白  ·  " + BuildConfig.VERSION_NAME);
+        TextView version = note("留白 " + BuildConfig.VERSION_NAME + "   ·   检查更新");
         version.setGravity(Gravity.CENTER);
+        version.setMinHeight(ui.dp(48));
+        ui.click(version, 16, v -> navigate(UPDATES));
+    }
+
+    private void updates() {
+        bar("版本更新");
+        AppUpdates updates = app.updates();
+        LinearLayout box = ui.box();
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        ui.pad(box, 20, 24, 20, 16);
+        updateTitle = ui.text("", 22, ui.title, true);
+        updateTitle.setGravity(Gravity.CENTER);
+        box.addView(updateTitle);
+        updateStatus = ui.text("", 14, ui.sub, false);
+        updateStatus.setGravity(Gravity.CENTER);
+        ui.pad(updateStatus, 0, 8, 0, 18);
+        box.addView(updateStatus);
+        downloadProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        downloadProgress.setMax(100);
+        downloadProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(ui.accent));
+        box.addView(downloadProgress, -1, ui.dp(20));
+        updateButton = ui.text("", 16, ui.dark ? Color.BLACK : Color.WHITE, true);
+        updateButton.setBackground(ui.round(ui.accent, 24));
+        updateButton.setGravity(Gravity.CENTER);
+        ui.click(updateButton, 24, v -> updateAction());
+        box.addView(updateButton, -1, ui.dp(48));
+        recheck = ui.text("重新检查", 14, ui.accent, true);
+        recheck.setGravity(Gravity.CENTER);
+        ui.click(recheck, 18, v -> updates.check(true));
+        box.addView(recheck, -1, ui.dp(44));
+        body.addView(box);
+        notes = note("");
+        notes.setTextColor(ui.title);
+        notes.setTextSize(14);
+        notes.setLineSpacing(ui.dp(4), 1);
+        section("更新设置");
+        LinearLayout options = ui.box();
+        toggle(
+                line(options, "自动检查更新", "打开留白时检查，每天一次"),
+                "自动检查更新",
+                updates.automatic(),
+                (button, active) -> updates.automatic(active));
+        LinearLayout link = line(options, "查看发布记录", "GitHub Releases");
+        link.addView(ui.icon(OPEN, ui.accent), ui.dp(24), ui.dp(24));
+        ui.click(
+                link,
+                16,
+                v -> {
+                    try {
+                        startActivity(
+                                new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateRelease.PAGE)));
+                    } catch (RuntimeException e) {
+                        Toast.makeText(this, "无法打开浏览器", Toast.LENGTH_SHORT).show();
+                    }
+                });
+        body.addView(options);
+        note("只检查正式版。下载前会显示文件大小，安装前会校验文件和签名。更新后请强行停止哔哩哔哩再重新打开。");
+        refreshUpdates();
+    }
+
+    private void refreshUpdates() {
+        AppUpdates updates = app.updates();
+        UpdateRelease release = updates.release;
+        if (page == HOME) {
+            updateNotice.setVisibility(release == null ? View.GONE : View.VISIBLE);
+            if (release != null)
+                updateNotice.setText(
+                        "留白 " + release.version + (updates.ready() ? " 已下载，点此安装" : " 可用，查看更新"));
+            return;
+        }
+        if (page != UPDATES) return;
+        boolean fetching = updates.task == AppUpdates.Task.DOWNLOAD;
+        boolean ready = updates.ready();
+        updateTitle.setText(
+                release == null ? "留白 " + BuildConfig.VERSION_NAME : "发现新版 " + release.version);
+        String status = updates.message;
+        if (fetching) status = "正在下载  " + updates.progress + "%";
+        if (status.isEmpty()) {
+            if (ready) status = "校验通过，可以安装";
+            else if (release != null) status = "当前版本 " + BuildConfig.VERSION_NAME;
+            else if (updates.checked() == 0) status = "尚未检查更新";
+            else
+                status =
+                        "上次检查  "
+                                + new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA)
+                                        .format(new Date(updates.checked()));
+        }
+        updateStatus.setText(status);
+        downloadProgress.setVisibility(fetching ? View.VISIBLE : View.GONE);
+        downloadProgress.setProgress(updates.progress);
+        updateButton.setEnabled(!updates.busy());
+        updateButton.setAlpha(updates.busy() ? .6f : 1f);
+        if (updates.task == AppUpdates.Task.CHECK) updateButton.setText("正在检查…");
+        else if (fetching) updateButton.setText("下载中…");
+        else if (updates.task == AppUpdates.Task.INSTALL) updateButton.setText("正在准备安装…");
+        else if (updates.hasConfirmation()) updateButton.setText("继续安装");
+        else if (release == null) updateButton.setText("检查更新");
+        else if (ready) updateButton.setText("安装更新");
+        else updateButton.setText("下载更新  ·  " + Formatter.formatShortFileSize(this, release.size));
+        recheck.setVisibility(
+                release != null && !updates.busy() && !updates.hasConfirmation()
+                        ? View.VISIBLE
+                        : View.GONE);
+        notes.setVisibility(release != null && !release.notes.isEmpty() ? View.VISIBLE : View.GONE);
+        if (release != null && !fetching)
+            notes.setText(
+                    release.notes.replace("**", "").replace("### ", "").replace("`", "").trim());
+    }
+
+    private void updateAction() {
+        AppUpdates updates = app.updates();
+        if (updates.busy()) return;
+        if (updates.hasConfirmation()) updates.install();
+        else if (updates.release == null) updates.check(true);
+        else if (!updates.ready()) updates.download();
+        else if (getPackageManager().canRequestPackageInstalls()) updates.install();
+        else {
+            try {
+                startActivityForResult(
+                        new Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + getPackageName())),
+                        INSTALL_PERMISSION);
+            } catch (RuntimeException e) {
+                Toast.makeText(this, "请在系统设置中允许留白安装应用", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != INSTALL_PERMISSION || page != UPDATES) return;
+        if (getPackageManager().canRequestPackageInstalls()) app.updates().install();
+        else Toast.makeText(this, "未授权安装，已保留下载的安装包", Toast.LENGTH_SHORT).show();
     }
 
     private void details() {
@@ -411,6 +563,12 @@ public final class SettingsActivity extends Activity
                 render(scroll.getScrollY());
         }
         app.listener = this::refresh;
+        if (page == HOME || page == UPDATES) {
+            AppUpdates updates = app.updates();
+            updates.listener = this::refreshUpdates;
+            refreshUpdates();
+            updates.check(false);
+        }
         prefs.registerOnSharedPreferenceChangeListener(this);
         app.publish();
         refresh();
@@ -418,6 +576,7 @@ public final class SettingsActivity extends Activity
 
     @Override
     protected void onPause() {
+        if (page == HOME || page == UPDATES) app.updates().listener = null;
         prefs.unregisterOnSharedPreferenceChangeListener(this);
         app.listener = null;
         super.onPause();
@@ -432,7 +591,7 @@ public final class SettingsActivity extends Activity
     }
 
     private void refresh() {
-        if (page == THEME) return;
+        if (page == THEME || page == UPDATES) return;
         long seen = prefs.getLong("seen", 0);
         String stamp =
                 seen == 0

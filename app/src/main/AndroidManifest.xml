@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <queries><package android:name="tv.danmaku.bili"/></queries>
     <application android:name=".QuietApp" android:label="@string/name" android:icon="@mipmap/icon"
         android:theme="@style/Quiet" android:description="@string/description"
@@ -13,6 +15,7 @@
                 <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS"/>
             </intent-filter>
         </activity>
+        <receiver android:name=".UpdateInstaller" android:exported="false" />
         <!-- The statistics IPC accepts reports only from the scoped package. -->
         <provider android:name=".CounterProvider" android:authorities="dev.biliquiet.module.counts"
                   android:exported="true"/>
